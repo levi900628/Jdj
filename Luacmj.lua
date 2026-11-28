@@ -15,7 +15,7 @@ local CONFIG = {
     MinWeight = 2.0,      -- Berat minimum untuk hop (2 KG)
     CheckInterval = 2,    -- Interval cek setiap 2 detik
     ESPColor = Color3.fromRGB(255, 0, 0), -- Warna ESP (Merah)
-    PlaceID = 123456789   -- GANTI DENGAN PLACE ID GAME "GROW A GARDEN 1"
+    PlaceID = 126884695634066   -- GANTI DENGAN PLACE ID GAME "GROW A GARDEN 1"
 }
 
 -- Variabel
