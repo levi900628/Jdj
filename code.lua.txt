@@ -1,0 +1,144 @@
+-- ==========================================
+-- Grow a Garden 1 - Auto Event & Egg ESP
+-- Fitur: Auto Event, Egg ESP, Server Hop (KG > 2)
+-- ==========================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+
+-- Konfigurasi
+local CONFIG = {
+    MinWeight = 2.0,       -- Berat minimum dalam KG (2kg)
+    CheckInterval = 5,     -- Interval cek berat (detik)
+    ESPColor = Color3.fromRGB(255, 0, 0), -- Warna ESP (Merah)
+    ESPTransparency = 0.5, -- Transparansi ESP
+}
+
+-- Variabel Global
+local eggESPObjects = {}
+local isEventActive = false
+
+-- ==========================================
+-- 1. EGG ESP FUNCTION
+-- ==========================================
+function createEggESP(eggPart)
+    local esp = Instance.new("Highlight", eggPart)
+    esp.FillColor = CONFIG.ESPColor
+    esp.FillTransparency = CONFIG.ESPTransparency
+    esp.OutlineColor = CONFIG.ESPColor
+    esp.OutlineTransparency = 0
+    esp.Parent = eggPart
+    
+    table.insert(eggESPObjects, esp)
+end
+
+function setupEggESP()
+    -- Hapus ESP lama jika ada
+    for _, esp in ipairs(eggESPObjects) do
+        esp:Destroy()
+    end
+    eggESPObjects = {}
+
+    -- Cari semua bagian yang bernama "Egg" atau sejenisnya di Workspace
+    for _, part in ipairs(workspace:GetChildren()) do
+        if part:IsA("BasePart") and (part.Name:lower():find("egg") or part.Name:lower():find("pet")) then
+            -- Cek apakah bagian tersebut masih ada di workspace
+            if part.Parent == workspace then
+                createEggESP(part)
+            end
+        end
+    end
+end
+
+-- Jalankan ESP setiap kali workspace berubah (misal: telur baru muncul)
+workspace.ChildAdded:Connect(function(child)
+    if child:IsA("BasePart") and (child.Name:lower():find("egg") or child.Name:lower():find("pet")) then
+        createEggESP(child)
+    end
+end)
+
+-- ==========================================
+-- 2. AUTOMATIC EVENT FUNCTION
+-- ==========================================
+-- Fungsi ini mencoba mengaktifkan event. 
+-- Sesuaikan dengan cara game 'Grow a Garden 1' memicu event.
+-- Biasanya melalui RemoteEvent atau tombol UI.
+
+function autoEvent()
+    -- Contoh: Mencari tombol event di GUI
+    local gui = player.PlayerGui:FindFirstChild("GUI") or player.PlayerGui:FindFirstChild("UI")
+    if gui then
+        local eventButton = gui:FindFirstChild("EventButton") or gui:FindFirstChild("ActivateEvent")
+        if eventButton then
+            eventButton.MouseButton1Click:Fire()
+            print("[Auto] Event Button Clicked!")
+            return
+        end
+    end
+
+    -- Jika tidak ada tombol GUI, coba kirim RemoteEvent (ini contoh umum)
+    -- Ganti "RemoteEventName" dengan nama asli di ReplicatedStorage
+    local remote = ReplicatedStorage:FindFirstChild("TriggerEvent")
+    if remote then
+        remote:FireServer()
+        print("[Auto] Event Triggered via Remote!")
+    else
+        print("[Auto] Event: No button or remote found. Manual activation needed.")
+    end
+end
+
+-- Jalankan auto event setiap beberapa detik
+while true do
+    wait(10) -- Cek setiap 10 detik
+    autoEvent()
+end
+
+-- ==========================================
+-- 3. SERVER HOP (CARI PET > 2KG)
+-- ==========================================
+function checkAndHop()
+    print("[Hop] Checking for huge pets (> " .. CONFIG.MinWeight .. "kg)...")
+    
+    local foundHuge = false
+    local hugePets = {}
+
+    -- Cari semua objek yang dianggap sebagai "pet" atau "egg" di workspace
+    for _, obj in ipairs(workspace:GetChildren()) do
+        if obj:IsA("BasePart") or obj:IsA("Model") then
+            -- Coba dapatkan properti berat (nama bisa berbeda tergantung game)
+            local weight = obj:GetAttribute("Weight") or obj:GetAttribute("Kg") or obj:GetAttribute("Mass")
+            
+            if weight and type(weight) == "number" then
+                if weight >= CONFIG.MinWeight then
+                    foundHuge = true
+                    hugePets[#hugePets + 1] = {Name = obj.Name, Weight = weight}
+                end
+            end
+        end
+    end
+
+    if foundHuge then
+        print("[Hop] Found huge pets:")
+        for _, pet in ipairs(hugePets) do
+            print("  - " .. pet.Name .. " (" .. pet.Weight .. " kg)")
+        end
+        -- Tidak perlu hop, sudah ada pet besar
+    else
+        print("[Hop] No huge pets found. Hoping to next server...")
+        -- Fungsi hop ke server lain
+        game:GetService("TeleportService"):TeleportToPlaceInstance(123456789, game.JobId, player)
+        -- Ganti 123456789 dengan Place ID game 'Grow a Garden 1'
+    end
+end
+
+-- Jalankan pengecekan berat secara berkala
+while true do
+    wait(CONFIG.CheckInterval)
+    checkAndHop()
+end
